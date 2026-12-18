@@ -150,6 +150,10 @@ function cacheDom() {
     bgDimInput:     null,
     bgBlurInput:    null,
     bgPositionSelect:null,
+    bgPositionDropdown: null,
+    bgPositionSelectTrigger: null,
+    bgPositionSelectLabel: null,
+    bgPositionOptions: null,
     densityControl: null,
     customBg:       $('customBg'),
     todoToggle:     $('todoToggle'),
@@ -825,6 +829,26 @@ function applyBackgroundControls() {
   if (dom.bgDimInput) dom.bgDimInput.value = dim;
   if (dom.bgBlurInput) dom.bgBlurInput.value = blur;
   if (dom.bgPositionSelect) dom.bgPositionSelect.value = position;
+  syncBgPositionDropdownUI(position);
+}
+
+function syncBgPositionDropdownUI(position) {
+  if (dom.bgPositionSelectLabel) {
+    dom.bgPositionSelectLabel.textContent = position.charAt(0).toUpperCase() + position.slice(1);
+  }
+  if (dom.bgPositionOptions) {
+    dom.bgPositionOptions.querySelectorAll('.nexus-select-option').forEach(opt => {
+      const isSelected = opt.dataset.value === position;
+      opt.classList.toggle('selected', isSelected);
+      opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+  }
+}
+
+function closeBgPositionDropdown() {
+  if (!dom.bgPositionDropdown) return;
+  dom.bgPositionDropdown.classList.remove('open');
+  dom.bgPositionSelectTrigger?.setAttribute('aria-expanded', 'false');
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -1991,6 +2015,9 @@ function updateTimerDisplay() {
   dom.timerDisplay.textContent = `${mins}:${secs}`;
   dom.timerDisplay.classList.toggle('timer-running', timerRunning);
   dom.timerDisplay.classList.toggle('timer-done', timerSeconds === 0 && !timerRunning);
+  if (dom.timerToggle) {
+    dom.timerToggle.classList.toggle('is-running', timerRunning);
+  }
   
   // Accessibility dynamic announcement details
   const minutesLabel = Math.floor(timerSeconds / 60);
@@ -2002,6 +2029,7 @@ function startTimer(userInitiated = true) {
   if (timerSeconds === 0) return;
   timerRunning = true;
   dom.timerStartBtn.textContent = 'Pause';
+  updateTimerDisplay();
   saveTimerState();
 
   if (userInitiated && ambientState.autoPlay) {
@@ -2114,6 +2142,10 @@ function ensureSettingsInitialized() {
   dom.bgDimInput = $('bgDimInput');
   dom.bgBlurInput = $('bgBlurInput');
   dom.bgPositionSelect = $('bgPositionSelect');
+  dom.bgPositionDropdown = $('bgPositionDropdown');
+  dom.bgPositionSelectTrigger = $('bgPositionSelectTrigger');
+  dom.bgPositionSelectLabel = $('bgPositionSelectLabel');
+  dom.bgPositionOptions = $('bgPositionOptions');
   dom.densityControl = $('densityControl');
   dom.toggleWeather = $('toggleWeather');
   dom.weatherLocationInput = $('weatherLocationInput');
@@ -2254,11 +2286,27 @@ function bindSettingsListeners() {
     applyBackgroundControls();
   });
 
-  dom.bgPositionSelect.addEventListener('change', () => {
-    settings.backgroundPosition = dom.bgPositionSelect.value;
-    saveSettings();
-    applyBackgroundControls();
-  });
+  if (dom.bgPositionSelectTrigger && dom.bgPositionDropdown) {
+    dom.bgPositionSelectTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !dom.bgPositionDropdown.classList.contains('open');
+      dom.bgPositionDropdown.classList.toggle('open', isOpen);
+      dom.bgPositionSelectTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  }
+
+  if (dom.bgPositionOptions) {
+    dom.bgPositionOptions.addEventListener('click', (e) => {
+      const opt = e.target.closest('.nexus-select-option');
+      if (!opt) return;
+      const value = opt.dataset.value;
+      if (!value) return;
+      settings.backgroundPosition = value;
+      saveSettings();
+      applyBackgroundControls();
+      closeBgPositionDropdown();
+    });
+  }
 
   // Settings buttons
   $('addQuickLinkBtn').addEventListener('click', () => openQuickLinkModal());
@@ -2321,6 +2369,7 @@ function openSettings() {
 }
 
 function closeSettings() {
+  closeBgPositionDropdown();
   dom.settingsPanel.classList.remove('open');
   dom.settingsOverlay.classList.remove('visible');
 }
@@ -3138,6 +3187,9 @@ function handleDocumentClick(e) {
   if (dom.worldClockDropdown && !dom.worldClockDropdown.contains(e.target)) {
     closeWorldClockDropdown();
   }
+  if (dom.bgPositionDropdown && !dom.bgPositionDropdown.contains(e.target)) {
+    closeBgPositionDropdown();
+  }
   if (dom.worldClockWidget && !dom.worldClockWidget.contains(e.target)) {
     dom.worldClockWidget.classList.remove('expanded');
     closeWorldClockDropdown();
@@ -3207,6 +3259,7 @@ function handleGlobalKeydown(e) {
     if (isOverlayOpen(dom.helpOverlay)) { closeHelp(); return; }
     if (dom.todoCalendarPopover?.classList.contains('open')) { closeTodoCalendar(); return; }
     if (dom.worldClockDropdown?.classList.contains('open')) { closeWorldClockDropdown(); return; }
+    if (dom.bgPositionDropdown?.classList.contains('open')) { closeBgPositionDropdown(); return; }
   }
 
   const isInputElement = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
@@ -3499,6 +3552,14 @@ function renderTodos() {
   dom.todoList.innerHTML = '';
   const frag = document.createDocumentFragment();
   const sorted = sortTodos(todos);
+  const remainingCount = todos.filter(t => !t.completed).length;
+  if (dom.todoToggle) {
+    if (remainingCount > 0) {
+      dom.todoToggle.setAttribute('data-badge', remainingCount > 9 ? '9+' : String(remainingCount));
+    } else {
+      dom.todoToggle.removeAttribute('data-badge');
+    }
+  }
 
   sorted.forEach((task) => {
     const origIndex = task._i;
@@ -4319,6 +4380,18 @@ function renderTodoCalendar() {
   dom.calDays.appendChild(frag);
 }
 
+function setPrimaryWorldClock(index) {
+  const list = [...getPinnedWorldClocks()];
+  if (index <= 0 || index >= list.length) return;
+  const [selected] = list.splice(index, 1);
+  list.unshift(selected);
+  settings.worldClocks = list;
+  saveSettings();
+  renderWorldClockList();
+  updateWorldClocks();
+  flashHint(`${selected.label} set as primary clock`, 'success', 1600);
+}
+
 function removeWorldClock(index) {
   const list = [...getPinnedWorldClocks()];
   if (list.length <= 1) {
@@ -4340,13 +4413,30 @@ function renderWorldClockList() {
   const frag = document.createDocumentFragment();
 
   clocks.forEach((clock, idx) => {
-    const row = el('div', 'world-clock-row');
+    const isPrimary = idx === 0;
+    const row = el('div', `world-clock-row ${isPrimary ? 'is-primary' : ''}`);
     row.dataset.tz = clock.tz;
+    row.title = isPrimary ? 'Displayed in top bar' : `Click to show ${clock.label} in top bar`;
+    if (!isPrimary) {
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPrimaryWorldClock(idx);
+      });
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          setPrimaryWorldClock(idx);
+        }
+      });
+    }
 
     const cityWrap = el('div', 'world-clock-city-wrap');
     cityWrap.append(
       el('span', 'world-clock-city', clock.label),
-      el('span', 'world-clock-day', getRelativeDayLabel(now, clock.tz))
+      el('span', 'world-clock-day', isPrimary ? `${getRelativeDayLabel(now, clock.tz)} · Primary` : getRelativeDayLabel(now, clock.tz))
     );
 
     const right = el('div', 'world-clock-right');
@@ -4381,7 +4471,10 @@ function updateWorldClocks(now = new Date()) {
       const timeEl = row.querySelector('.world-clock-time');
       const dayEl = row.querySelector('.world-clock-day');
       if (timeEl) timeEl.textContent = formatTimeForZone(now, tz, settings.use24hClock);
-      if (dayEl) dayEl.textContent = getRelativeDayLabel(now, tz);
+      if (dayEl) {
+        const label = getRelativeDayLabel(now, tz);
+        dayEl.textContent = row.classList.contains('is-primary') ? `${label} · Primary` : label;
+      }
     });
   }
 }
@@ -4646,6 +4739,14 @@ function renderHabits() {
   if (!dom.habitList) return;
   const today = getLocalDateKey(0);
   const doneCount = habits.filter(h => (h.dates || []).includes(today)).length;
+  const remainingHabits = habits.length - doneCount;
+  if (dom.habitToggle) {
+    if (remainingHabits > 0) {
+      dom.habitToggle.setAttribute('data-badge', remainingHabits > 9 ? '9+' : String(remainingHabits));
+    } else {
+      dom.habitToggle.removeAttribute('data-badge');
+    }
+  }
   if (dom.habitProgress) {
     dom.habitProgress.textContent = `${doneCount}/${habits.length} today`;
   }

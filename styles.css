@@ -155,13 +155,14 @@ body {
 
 .clock-time {
   font-family: var(--font-display);
-  font-size: clamp(3.2rem, 5.8vw, 5.0rem);
-  font-weight: 300;
+  font-size: clamp(3.3rem, 6vw, 5.2rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   line-height: 0.95;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.15rem;
-  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  letter-spacing: -0.03em;
+  margin-bottom: 0.2rem;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -191,18 +192,19 @@ body {
    ================================================================ */
 .greeting-section {
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 4px;
   animation: fadeInUp 600ms 100ms both;
 }
 
 .greeting {
   font-family: 'Manrope', var(--font);
-  font-size: clamp(32px, 4.6vw, 48px);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
   font-weight: 500;
-  color: var(--text-primary);
-  margin-bottom: 28px;
-  line-height: 1.1;
-  min-height: 1.1em;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+  line-height: 1.2;
+  min-height: 1.2em;
+  letter-spacing: -0.01em;
   text-align: center;
   user-select: none;
   -webkit-user-select: none;
@@ -387,7 +389,38 @@ body {
 }
 
 .search-wrapper:focus-within .search-box {
-  border-color: color-mix(in srgb, #ffffff 18%, var(--search-border));
+  border-color: color-mix(in srgb, var(--engine-color) 42%, var(--search-border));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--engine-color) 14%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.search-shortcut-hint {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  font-family: var(--font);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--search-text-faint);
+  background: color-mix(in srgb, var(--search-surface-muted) 80%, transparent);
+  border: 1px solid var(--search-border-strong);
+  border-radius: 7px;
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.search-wrapper:focus-within .search-shortcut-hint,
+.search-wrapper.has-prefix .search-shortcut-hint,
+.search-box:has(.search-input:not(:placeholder-shown)) .search-shortcut-hint {
+  opacity: 0;
+  transform: scale(0.9);
 }
 
 .engine-prefix {
@@ -891,8 +924,15 @@ body.catalog-open .greeting {
 /* Active chip */
 .engine-chip[aria-checked="true"] {
   color: var(--search-text-primary);
-  background: var(--search-surface-muted);
-  border-color: var(--search-border-strong);
+  background: color-mix(in srgb, var(--engine-color) 12%, var(--search-surface-muted));
+  border-color: color-mix(in srgb, var(--engine-color) 48%, var(--search-border-strong));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--engine-color) 16%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.engine-chip[aria-checked="true"] .chip-usage-bar {
+  opacity: 0.65;
 }
 
 
@@ -958,85 +998,69 @@ body.catalog-open .greeting {
 }
 
 /* ================================================================
-   SETTINGS PANEL
+   TOP-RIGHT UNIFIED BAR & SETTINGS PANEL
    ================================================================ */
-.settings-btn {
+.top-right-bar {
   position: fixed;
   top: 16px;
   right: 16px;
   z-index: 20;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  cursor: pointer;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.help-btn {
-  position: fixed;
-  top: 16px;
-  right: 60px;
-  z-index: 20;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  cursor: pointer;
+.top-right-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-}
-
-.focus-btn {
-  position: fixed;
-  top: 16px;
-  right: 104px;
-  z-index: 20;
-  width: 36px;
+  gap: 2px;
+  padding: 3px;
   height: 36px;
-  border-radius: var(--radius-sm);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.focus-btn:hover {
-  color: var(--text-primary);
+.top-right-actions:hover {
   border-color: var(--border-default);
+}
+
+.settings-btn,
+.help-btn,
+.focus-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.settings-btn svg {
+  transition: transform var(--transition-normal);
+}
+
+.focus-btn:hover,
+.help-btn:hover,
+.settings-btn:hover {
+  color: var(--text-primary);
   background: var(--bg-hover);
+}
+
+.settings-btn:hover svg {
+  transform: rotate(45deg);
 }
 
 .focus-btn.active {
   color: var(--accent);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--accent-dim);
-}
-
-.settings-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-default);
-  background: var(--bg-hover);
-  transform: rotate(45deg);
-}
-
-.help-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-default);
-  background: var(--bg-hover);
 }
 
 .settings-overlay {
@@ -1062,8 +1086,11 @@ body.catalog-open .greeting {
   width: 360px;
   height: 100vh;
   z-index: 55;
-  background: var(--bg-secondary);
+  background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-left: 1px solid var(--border-subtle);
+  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
   transition: right var(--transition-normal);
@@ -1336,7 +1363,8 @@ body.catalog-open .greeting {
 
 .segmented-control {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 4px;
   background: var(--bg-card);
@@ -1345,11 +1373,16 @@ body.catalog-open .greeting {
 }
 
 .segmented-control button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  padding: 7px 8px;
+  padding: 7px 10px;
   font-family: var(--font);
   font-size: 0.72rem;
   font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
@@ -2985,6 +3018,7 @@ body.theme-light .widget-dock {
 }
 
 .widget-dock .dock-toggle {
+  position: relative;
   width: 38px;
   height: 38px;
   border-radius: var(--radius-sm);
@@ -2993,6 +3027,83 @@ body.theme-light .widget-dock {
 
 .widget-dock .dock-toggle.active {
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Hover tooltips above dock icons */
+.widget-dock .dock-toggle::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 4px 8px;
+  font-family: var(--font);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: 30;
+}
+
+.widget-dock .dock-toggle:hover:not(.active)::after,
+.widget-dock .dock-toggle:focus-visible:not(.active)::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* Live status badges & running timer dot */
+.widget-dock .dock-toggle[data-badge]::before {
+  content: attr(data-badge);
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: #0a0a0c;
+  font-family: var(--font);
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px rgba(17, 17, 21, 0.85);
+  pointer-events: none;
+}
+
+body.theme-light .widget-dock .dock-toggle[data-badge]::before {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+.widget-dock .timer-toggle.is-running::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-glow);
+  animation: dockTimerPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes dockTimerPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .widget-dock .notes-panel,
@@ -3030,10 +3141,10 @@ body.theme-light .widget-dock {
    🌤️ PREMIUM WEATHER WIDGET (MATCHING HELP/SETTINGS CONTROLS)
    ================================================================ */
 .weather-widget {
-  position: fixed;
-  top: 16px;
-  right: 148px; /* Placed left of Focus, Help, and Settings buttons */
-  z-index: 20; /* Same z-index layer as Settings and Help buttons */
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: auto;
   display: flex;
   flex-direction: column;
   min-height: 36px;
@@ -3285,10 +3396,12 @@ body.theme-light .badge-suggest {
 /* Responsive adjustment for floating widget on smaller screens */
 @media (max-width: 768px) {
   .weather-widget {
+    position: fixed;
     top: auto;
     bottom: 4.5rem;
     right: 1.5rem;
     max-width: 220px;
+    z-index: 20;
   }
   .weather-widget:hover .weather-details-card {
     max-height: 0;
@@ -3865,6 +3978,90 @@ body.theme-light .toast {
   color: var(--text-primary);
 }
 
+.nexus-select-settings .nexus-select-menu {
+  right: 0;
+}
+
+.nexus-select-settings .nexus-select-trigger {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+.nexus-select-settings .nexus-select-option {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+/* ================================================================
+   GLASSMORPHISM OVER WALLPAPERS
+   ================================================================ */
+body.has-bg .search-box,
+body.has-bg .autocomplete-dropdown,
+body.has-bg .engine-chip,
+body.has-bg .engine-more-btn,
+body.has-bg .quick-link-icon,
+body.has-bg .weather-widget,
+body.has-bg .world-clock-widget,
+body.has-bg .top-right-actions {
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+body.has-bg .search-box {
+  background: color-mix(in srgb, var(--search-surface) 74%, transparent);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+
+body.has-bg .autocomplete-dropdown {
+  background: color-mix(in srgb, var(--search-surface) 84%, transparent);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.has-bg .engine-chip,
+body.has-bg .engine-more-btn {
+  background: color-mix(in srgb, var(--search-surface-muted) 68%, transparent);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.has-bg .engine-chip:hover,
+body.has-bg .engine-more-btn:hover {
+  background: color-mix(in srgb, var(--search-surface-hover) 78%, transparent);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+body.has-bg .engine-chip[aria-checked="true"] {
+  background: color-mix(in srgb, var(--engine-color) 18%, rgba(24, 24, 28, 0.65));
+  border-color: color-mix(in srgb, var(--engine-color) 55%, rgba(255, 255, 255, 0.2));
+}
+
+body.has-bg .quick-link-icon,
+body.has-bg .weather-widget,
+body.has-bg .world-clock-widget,
+body.has-bg .top-right-actions {
+  background: color-mix(in srgb, var(--bg-card) 68%, transparent);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.theme-light.has-bg .search-box,
+body.theme-light.has-bg .autocomplete-dropdown,
+body.theme-light.has-bg .engine-chip,
+body.theme-light.has-bg .engine-more-btn,
+body.theme-light.has-bg .quick-link-icon,
+body.theme-light.has-bg .weather-widget,
+body.theme-light.has-bg .world-clock-widget,
+body.theme-light.has-bg .top-right-actions {
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+body.theme-light.has-bg .engine-chip[aria-checked="true"] {
+  background: color-mix(in srgb, var(--engine-color) 16%, rgba(255, 255, 255, 0.78));
+  border-color: color-mix(in srgb, var(--engine-color) 52%, rgba(0, 0, 0, 0.14));
+}
+
 /* ================================================================
    FOCUS MODE (ZEN)
    ================================================================ */
@@ -3984,7 +4181,25 @@ body.incognito-active .world-clock-widget {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid transparent;
   font-size: 0.76rem;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.world-clock-row:not(.is-primary) {
+  cursor: pointer;
+}
+
+.world-clock-row:not(.is-primary):hover {
+  background: var(--bg-card);
+  border-color: var(--border-subtle);
+}
+
+.world-clock-row.is-primary {
+  background: var(--accent-dim);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .world-clock-city-wrap {
