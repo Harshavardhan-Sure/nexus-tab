@@ -27,7 +27,6 @@ const ENGINE_CATEGORIES = [
       { id: 'you',        label: 'You.com',     prefix: 'you', url: 'https://you.com/search?q=' },
       { id: 'googleai',   label: 'AI Mode',     prefix: 'gai', url: 'https://www.google.com/search?udm=50&q=' },
       { id: 'deepseek',   label: 'DeepSeek',    prefix: 'ds',  url: 'https://chat.deepseek.com/' },
-      { id: 'phind',      label: 'Phind',       prefix: 'ph',  url: 'https://www.phind.com/search?q=' },
     ],
   },
   {

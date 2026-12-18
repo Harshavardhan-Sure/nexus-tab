@@ -25,7 +25,6 @@ const ENGINE_ACCENT_COLORS = {
   you: '#7857FF',
   googleai: '#34A853',
   deepseek: '#4D6BFE',
-  phind: '#38BDF8',
   stackoverflow: '#F48024',
   github: '#d0cec8',
   mdn: '#83d0f2',
