@@ -15,6 +15,8 @@ const ENGINE_ACCENT_COLORS = {
   startpage: '#6573FF',
   gdrive: '#34A853',
   translate: '#4285F4',
+  gmail: '#EA4335',
+  gphotos: '#FBBC05',
   chatgpt: '#10A37F',
   perplexity: '#20B2AA',
   claude: '#D97757',
@@ -22,16 +24,30 @@ const ENGINE_ACCENT_COLORS = {
   grok: '#d0cec8',
   you: '#7857FF',
   googleai: '#34A853',
+  deepseek: '#4D6BFE',
+  phind: '#38BDF8',
   stackoverflow: '#F48024',
   github: '#d0cec8',
   mdn: '#83d0f2',
   devdocs: '#6DB33F',
   npm: '#CB3837',
+  pypi: '#3775A9',
+  dockerhub: '#2496ED',
+  caniuse: '#C75000',
+  crates: '#DFA53A',
+  huggingface: '#FFD21E',
   wikipedia: '#d0cec8',
+  arxiv: '#B31B1B',
   youtube: '#FF0000',
+  netflix: '#E50914',
+  primevideo: '#00A8E1',
+  ytmusic: '#FF0000',
+  letterboxd: '#00E054',
   amazon: '#FF9900',
   reddit: '#FF4500',
   maps: '#1A73E8',
+  wellfound: '#EC4899',
+  internshala: '#00A5EC',
 };
 
 // ══════════════════════════════════════════════════════════════════════
@@ -51,16 +67,24 @@ let isIncognito = false;
 let notesInitialized = false;
 let todos = [];
 let workspaces = [];
+let habits = [];
+let snippets = [];
 let expandedWorkspaces = new Set();
 let engineCatalogOpen = false;
 let commandIndex = -1;
 let commandItems = [];
+let lastCopyableHintValue = null;
 
-// Timer
+// Timer & Ambient Mixer
 let timerInterval = null;
 let timerSeconds = 25 * 60;
 let timerPreset = 25;
 let timerRunning = false;
+let ambientState = { activeTrack: null, volume: 40, autoPlay: false };
+let ambientPlaying = false;
+let ambientCtx = null;
+let ambientMasterGain = null;
+let ambientActiveNodes = [];
 
 // ══════════════════════════════════════════════════════════════════════
 //  DOM CACHE (populated once)
@@ -164,6 +188,43 @@ function cacheDom() {
     workspaceSaveForm:  $('workspaceSaveForm'),
     workspaceSaveInput: $('workspaceSaveInput'),
     workspaceEmpty:     $('workspaceEmpty'),
+    worldClockWidget:   $('worldClockWidget'),
+    worldClockSummary:  $('worldClockSummary'),
+    worldClockPrimary:  $('worldClockPrimary'),
+    worldClockList:     $('worldClockList'),
+    worldClockDropdown: $('worldClockDropdown'),
+    worldClockSelectTrigger: $('worldClockSelectTrigger'),
+    worldClockSelectLabel:   $('worldClockSelectLabel'),
+    worldClockMenu:     $('worldClockMenu'),
+    worldClockSearch:   $('worldClockSearch'),
+    worldClockOptions:  $('worldClockOptions'),
+    worldClockAddBtn:   $('worldClockAddBtn'),
+    todoDateWrap:       $('todoDateWrap'),
+    todoDateInput:      $('todoDateInput'),
+    todoDateBtn:        $('todoDateBtn'),
+    todoCalendarPopover:$('todoCalendarPopover'),
+    calMonthLabel:      $('calMonthLabel'),
+    calPrevBtn:         $('calPrevBtn'),
+    calNextBtn:         $('calNextBtn'),
+    calDays:            $('calDays'),
+    habitToggle:        $('habitToggle'),
+    habitPanel:         $('habitPanel'),
+    habitProgress:      $('habitProgress'),
+    habitList:          $('habitList'),
+    habitEmpty:         $('habitEmpty'),
+    habitForm:          $('habitForm'),
+    habitInput:         $('habitInput'),
+    snippetsToggle:     $('snippetsToggle'),
+    snippetsPanel:      $('snippetsPanel'),
+    snippetsSearch:     $('snippetsSearch'),
+    snippetsList:       $('snippetsList'),
+    snippetsEmpty:      $('snippetsEmpty'),
+    snippetsForm:       $('snippetsForm'),
+    snippetLabelInput:  $('snippetLabelInput'),
+    snippetValueInput:  $('snippetValueInput'),
+    ambientAutoPlay:    $('ambientAutoPlay'),
+    ambientTracks:      $('ambientTracks'),
+    ambientVolume:      $('ambientVolume'),
   };
 }
 
@@ -188,8 +249,13 @@ function init() {
   renderChips();
   renderQuickLinks();
   renderTodos();
+  renderHabits();
+  renderSnippets();
+  initWorldClocks();
   applyVisibilitySettings();
   initWeather();
+  initAmbientMixer();
+  initCurrencyRates();
   bindEvents();
   dom.searchInput.focus();
   document.body.classList.add('fouc-ready');
@@ -262,6 +328,8 @@ function loadStoredState() {
     usageData: safeGetObject(STORAGE_KEYS.usage, {}),
     todos: safeGetArray(STORAGE_KEYS.todos, []),
     workspaces: safeGetArray(STORAGE_KEYS.workspaces, []),
+    habits: safeGetArray(STORAGE_KEYS.habits, []),
+    snippets: safeGetArray(STORAGE_KEYS.snippets, []),
   };
 }
 
@@ -279,6 +347,8 @@ function loadAllData() {
   usageData = storedState.usageData;
   todos = storedState.todos;
   workspaces = storedState.workspaces;
+  habits = storedState.habits;
+  snippets = storedState.snippets;
   loadCustomEngines();
   activeEngineId = loadSavedEngineId();
 }
@@ -291,6 +361,8 @@ function saveEngine(id)       { safeSetRaw(STORAGE_KEYS.engine, id); }
 function saveCustomEngines()  { safeSetJSON(STORAGE_KEYS.customEngines, customEngines); }
 function saveTodos()          { safeSetJSON(STORAGE_KEYS.todos, todos); }
 function saveWorkspaces()     { safeSetJSON(STORAGE_KEYS.workspaces, workspaces); }
+function saveHabits()         { safeSetJSON(STORAGE_KEYS.habits, habits); }
+function saveSnippets()       { safeSetJSON(STORAGE_KEYS.snippets, snippets); }
 
 // ══════════════════════════════════════════════════════════════════════
 //  INCOGNITO DETECTION
@@ -300,6 +372,7 @@ function detectIncognito() {
     if (chrome?.extension?.inIncognitoContext) {
       isIncognito = true;
       dom.incognitoBadge.style.display = 'flex';
+      document.body.classList.add('incognito-active');
     }
   } catch {}
 }
@@ -670,7 +743,8 @@ function renderQuote() {
 const TOGGLE_MAP = {
   toggleFocusMode:       'focusMode',
   toggleClock:           'showClock',
-  toggleWeather:          'showWeather',
+  toggleWeather:         'showWeather',
+  toggleWorldClock:      'showWorldClock',
   toggleGreeting:        'showGreeting',
   toggleQuickLinks:     'showQuickLinks',
   toggleRecentSearches: 'showRecentSearches',
@@ -711,6 +785,9 @@ function applyVisibilitySettings() {
   }
   if (dom.weatherWidget) {
     dom.weatherWidget.style.display = settings.showWeather ? 'flex' : 'none';
+  }
+  if (dom.worldClockWidget) {
+    dom.worldClockWidget.style.display = settings.showWorldClock ? 'flex' : 'none';
   }
   dom.greetingSection.style.display = settings.showGreeting ? '' : 'none';
   dom.quickLinks.style.display   = settings.showQuickLinks ? '' : 'none';
@@ -1273,18 +1350,29 @@ function safeEval(str) {
 function handleInputChange() {
   const value = dom.searchInput.value;
   
-  // V3: Inline Calculator (CSP Safe using safeEval)
+  // Inline Calculator (CSP Safe using safeEval)
   if (/^[\d\s\+\-\*\/\(\)\.]+$/.test(value) && /[+\-*/]/.test(value)) {
     try {
       const result = safeEval(value);
       if (!isNaN(result) && result !== Infinity && value.trim() !== result.toString()) {
-        showHint(`= ${result}`, 'success');
+        const formatted = Number.isInteger(result) ? String(result) : String(parseFloat(result.toFixed(6)));
+        showHint(`= ${formatted}  (click to copy)`, 'success', formatted);
         hideDropdown();
         hideRecentSearches();
         clearPrefixHighlight();
         return;
       }
     } catch {}
+  }
+
+  // Inline Converter (Units, Currency, Timezones)
+  const conversion = evaluateInlineConversion(value);
+  if (conversion) {
+    showHint(`= ${conversion.display}  (click to copy)`, 'success', conversion.copyValue);
+    hideDropdown();
+    hideRecentSearches();
+    clearPrefixHighlight();
+    return;
   }
 
   const parsed = parseInput(value);
@@ -1414,16 +1502,20 @@ function showToast(message, type = 'info', duration = 3000) {
 }
 
 // ── Hint Bar ─────────────────────────────────────────────────────────
-function showHint(message, type = 'info') {
+function showHint(message, type = 'info', copyValue = null) {
   if (!dom.hintBar) return;
+  lastCopyableHintValue = copyValue;
   dom.hintBar.textContent = message;
-  dom.hintBar.className = `hint-bar hint-${type} hint-visible`;
+  dom.hintBar.className = `hint-bar hint-${type} hint-visible${copyValue ? ' hint-copyable' : ''}`;
+  dom.hintBar.title = copyValue ? `Copy "${copyValue}"` : '';
 }
 
 function hideHint() {
   if (!dom.hintBar) return;
+  lastCopyableHintValue = null;
   dom.hintBar.className = 'hint-bar';
   dom.hintBar.textContent = '';
+  dom.hintBar.title = '';
 }
 
 // Map flashHint to showToast for backward compatibility
@@ -1530,7 +1622,7 @@ function getBaseEngineUrl(searchUrl) {
       'Special:Search', 'pins', 'phrases', 'sch', 'i.html', 'ps', 'app'
     ]);
     
-    const segments = path.split('/').filter(seg => seg && !searchKeywords.has(seg));
+    const segments = path.split('/').filter(seg => seg && !searchKeywords.has(seg) && !seg.startsWith('keywords-'));
     url.pathname = segments.length > 0 ? '/' + segments.join('/') + '/' : '/';
     return url.toString();
   } catch (e) {
@@ -1907,11 +1999,16 @@ function updateTimerDisplay() {
   dom.timerDisplay.setAttribute('aria-label', `Timer: ${minutesLabel} minute${minutesLabel !== 1 ? 's' : ''} and ${secondsLabel} second${secondsLabel !== 1 ? 's' : ''} remaining`);
 }
 
-function startTimer() {
+function startTimer(userInitiated = true) {
   if (timerSeconds === 0) return;
   timerRunning = true;
   dom.timerStartBtn.textContent = 'Pause';
   saveTimerState();
+
+  if (userInitiated && ambientState.autoPlay) {
+    if (!ambientState.activeTrack) ambientState.activeTrack = 'rain';
+    startAmbientTrack(ambientState.activeTrack);
+  }
 
   timerInterval = setInterval(() => {
     timerSeconds--;
@@ -1922,6 +2019,7 @@ function startTimer() {
       timerRunning = false;
       dom.timerStartBtn.textContent = 'Start';
       playTimerBeep();
+      if (ambientState.autoPlay) stopAmbientAudio();
       updateTimerDisplay();
       saveTimerState();
       
@@ -1938,6 +2036,7 @@ function pauseTimer() {
   timerInterval = null;
   timerRunning = false;
   dom.timerStartBtn.textContent = 'Start';
+  if (ambientState.autoPlay) stopAmbientAudio();
   updateTimerDisplay();
   saveTimerState();
 }
@@ -1948,6 +2047,7 @@ function resetTimer() {
   timerRunning = false;
   timerSeconds = timerPreset * 60;
   dom.timerStartBtn.textContent = 'Start';
+  if (ambientState.autoPlay) stopAmbientAudio();
   updateTimerDisplay();
   saveTimerState();
 }
@@ -2626,6 +2726,11 @@ function getCommandDefinitions() {
     { label: 'Open Timer', hint: 'widget', keywords: 'pomodoro focus timer', action: () => { if (!dom.timerPanel.classList.contains('visible')) toggleTimer(); } },
     { label: 'Open Tasks', hint: 'widget', keywords: 'todo tasks checklist', action: () => { if (!dom.todoPanel.classList.contains('visible')) toggleTodoWidget(); } },
     { label: 'Open Workspaces', hint: 'widget', keywords: 'workspace tabs session save restore', action: () => { if (!dom.workspacePanel.classList.contains('visible')) toggleWorkspaceWidget(); } },
+    { label: 'Open Habits', hint: 'widget', keywords: 'habit streak tracker daily', action: () => { if (!dom.habitPanel.classList.contains('visible')) toggleHabitWidget(); } },
+    { label: 'Open Snippets', hint: 'widget', keywords: 'snippets clipboard copy paste', action: () => { if (!dom.snippetsPanel.classList.contains('visible')) toggleSnippetsWidget(); } },
+    { label: 'Toggle Rain Ambient Sound', hint: 'audio', keywords: 'ambient sound rain focus noise', action: () => toggleAmbientTrack('rain') },
+    { label: 'Toggle Brown Noise', hint: 'audio', keywords: 'ambient sound brown noise focus', action: () => toggleAmbientTrack('brown') },
+    { label: 'Toggle Lo-Fi Ambient Drone', hint: 'audio', keywords: 'ambient sound lofi drone focus', action: () => toggleAmbientTrack('drone') },
     { label: 'Save Current Tabs as Workspace', hint: 'workspace', keywords: 'save tabs session workspace capture', action: () => { toggleWorkspaceWidget(); setTimeout(() => dom.workspaceSaveInput?.focus(), 100); } },
     {
       label: 'Clear Recent Searches',
@@ -2664,7 +2769,14 @@ function getCommandDefinitions() {
     },
   }));
 
-  return [...baseCommands, ...densityCommands, ...engineCommands];
+  const snippetCommands = snippets.map(snippet => ({
+    label: `Copy: ${snippet.label}`,
+    hint: 'snippet',
+    keywords: `copy snippet clipboard ${snippet.label} ${snippet.value}`,
+    action: () => copySnippet(snippet),
+  }));
+
+  return [...baseCommands, ...snippetCommands, ...densityCommands, ...engineCommands];
 }
 
 function openCommandPalette() {
@@ -2818,10 +2930,19 @@ function bindEvents() {
     if (e.target === dom.helpOverlay) closeHelp();
   });
 
+  // Clickable Hint Bar (copy calc/converter result)
+  if (dom.hintBar) {
+    dom.hintBar.addEventListener('click', () => {
+      if (lastCopyableHintValue) {
+        copyTextToClipboard(lastCopyableHintValue, `Copied "${lastCopyableHintValue}"`);
+      }
+    });
+  }
+
   // Widgets
   dom.notesToggle.addEventListener('click', toggleNotes);
   dom.timerToggle.addEventListener('click', toggleTimer);
-  dom.timerStartBtn.addEventListener('click', () => timerRunning ? pauseTimer() : startTimer());
+  dom.timerStartBtn.addEventListener('click', () => timerRunning ? pauseTimer() : startTimer(true));
   dom.timerResetBtn.addEventListener('click', resetTimer);
   document.querySelectorAll('.timer-preset').forEach(btn => {
     btn.addEventListener('click', () => setTimerPreset(parseInt(btn.dataset.minutes)));
@@ -2831,7 +2952,7 @@ function bindEvents() {
   loadTimerState();
   if (timerRunning) {
     timerRunning = false;
-    startTimer();
+    startTimer(false);
   } else {
     updateTimerDisplay();
   }
@@ -2892,28 +3013,21 @@ function bindEvents() {
     });
   }
 
-  // Date input visual sync
-  const todoDateInput = $('todoDateInput');
-  if (todoDateInput) {
-    todoDateInput.addEventListener('change', () => {
-      todoDateInput.classList.toggle('has-date', !!todoDateInput.value);
-    });
-  }
+  // Custom Calendar Picker for Tasks
+  initTodoCalendar();
 
   dom.todoForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = dom.todoInput.value.trim();
     if (text) {
       const priority = todoPriorityBtn ? todoPriorityBtn.dataset.priority || 'none' : 'none';
-      const dueDate = todoDateInput ? todoDateInput.value || '' : '';
+      const dueDate = dom.todoDateInput ? dom.todoDateInput.value || '' : '';
       todos.push({ text, completed: false, priority, dueDate });
       saveTodos();
       dom.todoInput.value = '';
       if (todoPriorityBtn) todoPriorityBtn.dataset.priority = 'none';
-      if (todoDateInput) {
-        todoDateInput.value = '';
-        todoDateInput.classList.remove('has-date');
-      }
+      setTodoDueDate('');
+      closeTodoCalendar();
       renderTodos();
     }
   });
@@ -2924,6 +3038,76 @@ function bindEvents() {
     e.preventDefault();
     saveCurrentTabsAsWorkspace();
   });
+
+  // Habit Tracker Bindings
+  if (dom.habitToggle) {
+    dom.habitToggle.addEventListener('click', toggleHabitWidget);
+  }
+  if (dom.habitForm) {
+    dom.habitForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addHabit();
+    });
+  }
+
+  // Quick Snippets Bindings
+  if (dom.snippetsToggle) {
+    dom.snippetsToggle.addEventListener('click', toggleSnippetsWidget);
+  }
+  if (dom.snippetsSearch) {
+    dom.snippetsSearch.addEventListener('input', renderSnippets);
+  }
+  if (dom.snippetsForm) {
+    dom.snippetsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addSnippet();
+    });
+  }
+
+  // Ambient Mixer Bindings
+  if (dom.ambientTracks) {
+    dom.ambientTracks.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ambient-track-btn');
+      if (btn) toggleAmbientTrack(btn.dataset.track);
+    });
+  }
+  if (dom.ambientVolume) {
+    dom.ambientVolume.addEventListener('input', () => {
+      ambientState.volume = Number(dom.ambientVolume.value);
+      saveAmbientState();
+      applyAmbientVolume();
+    });
+  }
+  if (dom.ambientAutoPlay) {
+    dom.ambientAutoPlay.addEventListener('change', () => {
+      ambientState.autoPlay = dom.ambientAutoPlay.checked;
+      saveAmbientState();
+    });
+  }
+
+  // World Clock Widget Bindings
+  if (dom.worldClockSummary) {
+    dom.worldClockSummary.addEventListener('click', () => {
+      const isExpanded = dom.worldClockWidget?.classList.toggle('expanded');
+      if (!isExpanded) closeWorldClockDropdown();
+    });
+  }
+  if (dom.worldClockSelectTrigger) {
+    dom.worldClockSelectTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleWorldClockDropdown();
+    });
+  }
+  if (dom.worldClockSearch) {
+    dom.worldClockSearch.addEventListener('input', () => renderWorldClockOptions());
+    dom.worldClockSearch.addEventListener('click', (e) => e.stopPropagation());
+  }
+  if (dom.worldClockAddBtn) {
+    dom.worldClockAddBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addWorldClockFromSelect();
+    });
+  }
 
   // Modal overlay dismiss
   dom.quickLinkModal.addEventListener('click', (e) => {
@@ -2949,6 +3133,16 @@ function handleDocumentClick(e) {
   }
 
   if (!dom.widgetDock.contains(e.target)) closeWidgetPanels();
+  if (dom.todoDateWrap && !dom.todoDateWrap.contains(e.target)) {
+    closeTodoCalendar();
+  }
+  if (dom.worldClockDropdown && !dom.worldClockDropdown.contains(e.target)) {
+    closeWorldClockDropdown();
+  }
+  if (dom.worldClockWidget && !dom.worldClockWidget.contains(e.target)) {
+    dom.worldClockWidget.classList.remove('expanded');
+    closeWorldClockDropdown();
+  }
 }
 
 // ── Search keydown handler ───────────────────────────────────────────
@@ -3012,6 +3206,8 @@ function handleGlobalKeydown(e) {
   if (e.key === 'Escape') {
     if (isOverlayOpen(dom.commandOverlay)) { closeCommandPalette(); return; }
     if (isOverlayOpen(dom.helpOverlay)) { closeHelp(); return; }
+    if (dom.todoCalendarPopover?.classList.contains('open')) { closeTodoCalendar(); return; }
+    if (dom.worldClockDropdown?.classList.contains('open')) { closeWorldClockDropdown(); return; }
   }
 
   const isInputElement = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
@@ -3137,6 +3333,8 @@ function updateClock() {
   if (dom.clockDate) {
     dom.clockDate.textContent = dateStr;
   }
+
+  updateWorldClocks(now);
 }
 
 // Curated list of premium Unsplash photo IDs for account-free daily rotation with attribution details
@@ -3240,11 +3438,22 @@ function closeWidgetPanels(except = '') {
   if (except !== 'todo') {
     dom.todoPanel.classList.remove('visible');
     dom.todoToggle.classList.remove('active');
+    closeTodoCalendar();
   }
 
   if (except !== 'workspace') {
     dom.workspacePanel.classList.remove('visible');
     dom.workspaceToggle.classList.remove('active');
+  }
+
+  if (except !== 'habit' && dom.habitPanel) {
+    dom.habitPanel.classList.remove('visible');
+    dom.habitToggle.classList.remove('active');
+  }
+
+  if (except !== 'snippets' && dom.snippetsPanel) {
+    dom.snippetsPanel.classList.remove('visible');
+    dom.snippetsToggle.classList.remove('active');
   }
 }
 
@@ -3817,6 +4026,916 @@ function renderWorkspaces() {
   });
 
   dom.workspaceList.appendChild(frag);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  SHARED CLIPBOARD HELPER
+// ══════════════════════════════════════════════════════════════════════
+async function copyTextToClipboard(text, successMsg = 'Copied to clipboard') {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    flashHint(successMsg, 'success', 1800);
+  } catch {
+    flashHint('Failed to copy to clipboard', 'error', 2000);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  WORLD CLOCK & TIMEZONE DIRECTORY
+// ══════════════════════════════════════════════════════════════════════
+const WORLD_TIMEZONES = [
+  { label: 'UTC',           tz: 'UTC',                  aliases: ['utc', 'gmt'] },
+  { label: 'New York',      tz: 'America/New_York',     aliases: ['nyc', 'ny', 'new york', 'est', 'edt', 'et'] },
+  { label: 'San Francisco', tz: 'America/Los_Angeles',  aliases: ['sf', 'la', 'san francisco', 'los angeles', 'pst', 'pdt', 'pt'] },
+  { label: 'Chicago',       tz: 'America/Chicago',      aliases: ['chicago', 'cst', 'cdt', 'ct'] },
+  { label: 'Toronto',       tz: 'America/Toronto',      aliases: ['toronto'] },
+  { label: 'São Paulo',     tz: 'America/Sao_Paulo',    aliases: ['sao paulo', 'brazil', 'brt'] },
+  { label: 'London',        tz: 'Europe/London',        aliases: ['london', 'uk', 'bst'] },
+  { label: 'Paris',         tz: 'Europe/Paris',         aliases: ['paris', 'cet', 'cest'] },
+  { label: 'Berlin',        tz: 'Europe/Berlin',        aliases: ['berlin', 'germany'] },
+  { label: 'Dubai',         tz: 'Asia/Dubai',           aliases: ['dubai', 'uae', 'gst'] },
+  { label: 'Mumbai',        tz: 'Asia/Kolkata',         aliases: ['mumbai', 'india', 'delhi', 'bangalore', 'ist', 'kolkata'] },
+  { label: 'Singapore',     tz: 'Asia/Singapore',       aliases: ['singapore', 'sg', 'sgt'] },
+  { label: 'Hong Kong',     tz: 'Asia/Hong_Kong',       aliases: ['hong kong', 'hk', 'hkt'] },
+  { label: 'Tokyo',         tz: 'Asia/Tokyo',           aliases: ['tokyo', 'japan', 'jst'] },
+  { label: 'Seoul',         tz: 'Asia/Seoul',           aliases: ['seoul', 'korea', 'kst'] },
+  { label: 'Sydney',        tz: 'Australia/Sydney',     aliases: ['sydney', 'australia', 'aest', 'aedt'] },
+  { label: 'Auckland',      tz: 'Pacific/Auckland',     aliases: ['auckland', 'nz', 'nzst'] },
+];
+
+function resolveTimezoneQuery(token) {
+  const needle = token.trim().toLowerCase();
+  if (!needle) return null;
+  return WORLD_TIMEZONES.find(z =>
+    z.label.toLowerCase() === needle || z.aliases.includes(needle)
+  ) || null;
+}
+
+function formatTimeForZone(date, tz, use24h) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: !use24h,
+  }).format(date);
+}
+
+function getRelativeDayLabel(date, tz) {
+  const localDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+  const targetDay = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+  if (localDay === targetDay) return 'Today';
+  return targetDay > localDay ? 'Tomorrow' : 'Yesterday';
+}
+
+let selectedWorldClockTz = WORLD_TIMEZONES[0].tz;
+
+function initWorldClocks() {
+  if (!dom.worldClockDropdown) return;
+  selectedWorldClockTz = WORLD_TIMEZONES[0].tz;
+  if (dom.worldClockSelectLabel) {
+    dom.worldClockSelectLabel.textContent = WORLD_TIMEZONES[0].label;
+  }
+  renderWorldClockOptions();
+  renderWorldClockList();
+  updateWorldClocks();
+}
+
+function toggleWorldClockDropdown() {
+  if (!dom.worldClockDropdown) return;
+  const isOpen = !dom.worldClockDropdown.classList.contains('open');
+  dom.worldClockDropdown.classList.toggle('open', isOpen);
+  dom.worldClockWidget?.classList.toggle('dropdown-open', isOpen);
+  dom.worldClockSelectTrigger?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  if (isOpen) {
+    if (dom.worldClockSearch) dom.worldClockSearch.value = '';
+    renderWorldClockOptions();
+    setTimeout(() => dom.worldClockSearch?.focus(), 0);
+  }
+}
+
+function closeWorldClockDropdown() {
+  if (!dom.worldClockDropdown) return;
+  dom.worldClockDropdown.classList.remove('open');
+  dom.worldClockWidget?.classList.remove('dropdown-open');
+  dom.worldClockSelectTrigger?.setAttribute('aria-expanded', 'false');
+}
+
+function renderWorldClockOptions() {
+  if (!dom.worldClockOptions) return;
+  const query = dom.worldClockSearch?.value.trim().toLowerCase() || '';
+  const now = new Date();
+  const filtered = WORLD_TIMEZONES.filter(z =>
+    !query || z.label.toLowerCase().includes(query) || z.aliases.some(a => a.includes(query))
+  );
+
+  dom.worldClockOptions.innerHTML = '';
+  if (filtered.length === 0) {
+    dom.worldClockOptions.appendChild(el('div', 'nexus-select-empty', 'No cities found'));
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  filtered.forEach(zone => {
+    const isSelected = zone.tz === selectedWorldClockTz;
+    const opt = el('button', `nexus-select-option ${isSelected ? 'selected' : ''}`);
+    opt.type = 'button';
+    opt.setAttribute('role', 'option');
+    opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+    opt.append(
+      el('span', null, zone.label),
+      el('span', 'nexus-select-option-time', formatTimeForZone(now, zone.tz, settings.use24hClock))
+    );
+
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedWorldClockTz = zone.tz;
+      if (dom.worldClockSelectLabel) dom.worldClockSelectLabel.textContent = zone.label;
+      closeWorldClockDropdown();
+    });
+
+    frag.appendChild(opt);
+  });
+
+  dom.worldClockOptions.appendChild(frag);
+}
+
+function getPinnedWorldClocks() {
+  return Array.isArray(settings.worldClocks) && settings.worldClocks.length
+    ? settings.worldClocks
+    : DEFAULT_SETTINGS.worldClocks;
+}
+
+function addWorldClockFromSelect() {
+  if (!selectedWorldClockTz) return;
+  const tz = selectedWorldClockTz;
+  const match = WORLD_TIMEZONES.find(z => z.tz === tz);
+  if (!match) return;
+
+  const list = [...getPinnedWorldClocks()];
+  if (list.some(c => c.tz === tz)) {
+    flashHint(`${match.label} is already pinned`, 'info', 1600);
+    return;
+  }
+  list.push({ label: match.label, tz: match.tz });
+  settings.worldClocks = list;
+  saveSettings();
+  renderWorldClockList();
+  updateWorldClocks();
+}
+
+// ── Custom Tasks Calendar Popover ───────────────────────────────────
+let calViewYear = new Date().getFullYear();
+let calViewMonth = new Date().getMonth();
+
+function initTodoCalendar() {
+  if (!dom.todoDateBtn || !dom.todoCalendarPopover) return;
+
+  dom.todoDateBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleTodoCalendar();
+  });
+
+  dom.todoCalendarPopover.addEventListener('click', (e) => e.stopPropagation());
+
+  dom.calPrevBtn?.addEventListener('click', () => {
+    calViewMonth--;
+    if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+    renderTodoCalendar();
+  });
+
+  dom.calNextBtn?.addEventListener('click', () => {
+    calViewMonth++;
+    if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+    renderTodoCalendar();
+  });
+
+  dom.todoCalendarPopover.querySelectorAll('[data-cal-quick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.calQuick;
+      if (action === 'clear') setTodoDueDate('');
+      else if (action === 'today') setTodoDueDate(getLocalDateKey(0));
+      else if (action === 'tomorrow') setTodoDueDate(getLocalDateKey(1));
+      else if (action === 'week') setTodoDueDate(getLocalDateKey(7));
+      closeTodoCalendar();
+    });
+  });
+}
+
+function toggleTodoCalendar(forceState) {
+  if (!dom.todoCalendarPopover) return;
+  const isOpen = typeof forceState === 'boolean'
+    ? forceState
+    : !dom.todoCalendarPopover.classList.contains('open');
+
+  dom.todoCalendarPopover.classList.toggle('open', isOpen);
+  dom.todoDateBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+  if (isOpen) {
+    const selected = dom.todoDateInput?.value;
+    const baseDate = selected ? new Date(`${selected}T00:00:00`) : new Date();
+    calViewYear = baseDate.getFullYear();
+    calViewMonth = baseDate.getMonth();
+    renderTodoCalendar();
+  }
+}
+
+function closeTodoCalendar() {
+  toggleTodoCalendar(false);
+}
+
+function setTodoDueDate(dateStr) {
+  if (dom.todoDateInput) dom.todoDateInput.value = dateStr;
+  if (dom.todoDateBtn) {
+    dom.todoDateBtn.classList.toggle('has-date', Boolean(dateStr));
+    dom.todoDateBtn.title = dateStr ? `Due: ${dateStr}` : 'Set due date';
+  }
+}
+
+function formatYMD(year, monthIndex, day) {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function renderTodoCalendar() {
+  if (!dom.calDays || !dom.calMonthLabel) return;
+  const monthDate = new Date(calViewYear, calViewMonth, 1);
+  dom.calMonthLabel.textContent = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const firstDayWeekday = (monthDate.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const prevMonthDays = new Date(calViewYear, calViewMonth, 0).getDate();
+
+  const todayStr = getLocalDateKey(0);
+  const selectedStr = dom.todoDateInput?.value || '';
+
+  dom.calDays.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
+  const addDayCell = (year, month, day, isOtherMonth) => {
+    const dateStr = formatYMD(year, month, day);
+    const btn = el('button', 'cal-day', String(day));
+    btn.type = 'button';
+    if (isOtherMonth) btn.classList.add('other-month');
+    if (dateStr === todayStr) btn.classList.add('today');
+    if (dateStr === selectedStr) btn.classList.add('selected');
+    btn.addEventListener('click', () => {
+      setTodoDueDate(dateStr);
+      closeTodoCalendar();
+    });
+    frag.appendChild(btn);
+  };
+
+  // Previous month trailing days
+  const prevMonth = calViewMonth === 0 ? 11 : calViewMonth - 1;
+  const prevYear = calViewMonth === 0 ? calViewYear - 1 : calViewYear;
+  for (let i = firstDayWeekday - 1; i >= 0; i--) {
+    addDayCell(prevYear, prevMonth, prevMonthDays - i, true);
+  }
+
+  // Current month days
+  for (let d = 1; d <= daysInMonth; d++) {
+    addDayCell(calViewYear, calViewMonth, d, false);
+  }
+
+  // Next month leading days to complete grid
+  const totalCells = firstDayWeekday + daysInMonth;
+  const trailingCount = (7 - (totalCells % 7)) % 7;
+  const nextMonth = calViewMonth === 11 ? 0 : calViewMonth + 1;
+  const nextYear = calViewMonth === 11 ? calViewYear + 1 : calViewYear;
+  for (let d = 1; d <= trailingCount; d++) {
+    addDayCell(nextYear, nextMonth, d, true);
+  }
+
+  dom.calDays.appendChild(frag);
+}
+
+function removeWorldClock(index) {
+  const list = [...getPinnedWorldClocks()];
+  if (list.length <= 1) {
+    flashHint('Keep at least one world clock', 'warning', 1800);
+    return;
+  }
+  list.splice(index, 1);
+  settings.worldClocks = list;
+  saveSettings();
+  renderWorldClockList();
+  updateWorldClocks();
+}
+
+function renderWorldClockList() {
+  if (!dom.worldClockList) return;
+  const clocks = getPinnedWorldClocks();
+  const now = new Date();
+  dom.worldClockList.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
+  clocks.forEach((clock, idx) => {
+    const row = el('div', 'world-clock-row');
+    row.dataset.tz = clock.tz;
+
+    const cityWrap = el('div', 'world-clock-city-wrap');
+    cityWrap.append(
+      el('span', 'world-clock-city', clock.label),
+      el('span', 'world-clock-day', getRelativeDayLabel(now, clock.tz))
+    );
+
+    const right = el('div', 'world-clock-right');
+    const timeEl = el('span', 'world-clock-time', formatTimeForZone(now, clock.tz, settings.use24hClock));
+    const removeBtn = el('button', 'world-clock-remove', '×');
+    removeBtn.type = 'button';
+    removeBtn.title = `Remove ${clock.label}`;
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeWorldClock(idx);
+    });
+
+    right.append(timeEl, removeBtn);
+    row.append(cityWrap, right);
+    frag.appendChild(row);
+  });
+
+  dom.worldClockList.appendChild(frag);
+}
+
+function updateWorldClocks(now = new Date()) {
+  if (!settings.showWorldClock || !dom.worldClockWidget) return;
+  const clocks = getPinnedWorldClocks();
+  if (clocks.length > 0 && dom.worldClockPrimary) {
+    const first = clocks[0];
+    dom.worldClockPrimary.textContent = `${first.label} ${formatTimeForZone(now, first.tz, settings.use24hClock)}`;
+  }
+  if (dom.worldClockList) {
+    dom.worldClockList.querySelectorAll('.world-clock-row').forEach(row => {
+      const tz = row.dataset.tz;
+      if (!tz) return;
+      const timeEl = row.querySelector('.world-clock-time');
+      const dayEl = row.querySelector('.world-clock-day');
+      if (timeEl) timeEl.textContent = formatTimeForZone(now, tz, settings.use24hClock);
+      if (dayEl) dayEl.textContent = getRelativeDayLabel(now, tz);
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  INLINE CONVERTER (UNITS, CURRENCY & TIMEZONE)
+// ══════════════════════════════════════════════════════════════════════
+const UNIT_GROUPS = {
+  length: {
+    mm: 0.001, cm: 0.01, m: 1, meter: 1, meters: 1, km: 1000,
+    in: 0.0254, inch: 0.0254, inches: 0.0254,
+    ft: 0.3048, foot: 0.3048, feet: 0.3048,
+    yd: 0.9144, yard: 0.9144, yards: 0.9144,
+    mi: 1609.344, mile: 1609.344, miles: 1609.344,
+  },
+  weight: {
+    mg: 0.001, g: 1, gram: 1, grams: 1, kg: 1000, t: 1e6, tonne: 1e6,
+    oz: 28.349523125, lb: 453.59237, lbs: 453.59237, pound: 453.59237, pounds: 453.59237,
+  },
+  data: {
+    b: 1, byte: 1, bytes: 1,
+    kb: 1024, mb: 1048576, gb: 1073741824, tb: 1099511627776, pb: 1125899906842624,
+  },
+  time: {
+    ms: 0.001, s: 1, sec: 1, secs: 1, second: 1, seconds: 1,
+    min: 60, mins: 60, minute: 60, minutes: 60,
+    h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600,
+    d: 86400, day: 86400, days: 86400,
+    wk: 604800, week: 604800, weeks: 604800,
+  },
+  speed: {
+    mps: 1, kmh: 1 / 3.6, kph: 1 / 3.6, mph: 0.44704, kn: 0.514444, knot: 0.514444, knots: 0.514444,
+  },
+  volume: {
+    ml: 1, l: 1000, liter: 1000, liters: 1000, litre: 1000, litres: 1000,
+    cup: 236.5882365, cups: 236.5882365, floz: 29.57352956,
+    gal: 3785.411784, gallon: 3785.411784, gallons: 3785.411784,
+  },
+  area: {
+    sqm: 1, m2: 1, sqft: 0.09290304, ft2: 0.09290304,
+    sqkm: 1e6, km2: 1e6, acre: 4046.8564224, acres: 4046.8564224,
+    ha: 10000, hectare: 10000, hectares: 10000,
+  },
+};
+
+const TEMP_ALIASES = {
+  c: 'c', '°c': 'c', celsius: 'c',
+  f: 'f', '°f': 'f', fahrenheit: 'f',
+  k: 'k', kelvin: 'k',
+};
+
+const BASE_CURRENCY_RATES = {
+  USD: 1, INR: 84.5, EUR: 0.92, GBP: 0.79, JPY: 154, CAD: 1.40,
+  AUD: 1.54, SGD: 1.34, AED: 3.6725, CHF: 0.88, CNY: 7.24,
+  KRW: 1395, BRL: 5.8, MXN: 20.3, SEK: 10.9, NOK: 11.0, NZD: 1.69, HKD: 7.78,
+};
+
+const CURRENCY_ALIASES = {
+  usd: 'USD', dollar: 'USD', dollars: 'USD',
+  inr: 'INR', rs: 'INR', rupee: 'INR', rupees: 'INR',
+  eur: 'EUR', euro: 'EUR', euros: 'EUR',
+  gbp: 'GBP', pound: 'GBP', pounds: 'GBP',
+  jpy: 'JPY', yen: 'JPY',
+  cad: 'CAD', aud: 'AUD', sgd: 'SGD', aed: 'AED', chf: 'CHF',
+  cny: 'CNY', rmb: 'CNY', krw: 'KRW', brl: 'BRL', mxn: 'MXN',
+  sek: 'SEK', nok: 'NOK', nzd: 'NZD', hkd: 'HKD',
+};
+
+let liveCurrencyRates = { ...BASE_CURRENCY_RATES };
+
+async function initCurrencyRates() {
+  const cached = safeGetJSON(STORAGE_KEYS.currencyCache, null);
+  const maxAge = 12 * 60 * 60 * 1000; // 12h
+  if (cached?.rates && cached.timestamp && (Date.now() - cached.timestamp < maxAge)) {
+    liveCurrencyRates = { ...BASE_CURRENCY_RATES, ...cached.rates };
+    return;
+  }
+  try {
+    const resp = await fetch('https://open.er-api.com/v6/latest/USD');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data?.rates) {
+      liveCurrencyRates = { ...BASE_CURRENCY_RATES, ...data.rates };
+      safeSetJSON(STORAGE_KEYS.currencyCache, { timestamp: Date.now(), rates: data.rates });
+    }
+  } catch {
+    if (cached?.rates) liveCurrencyRates = { ...BASE_CURRENCY_RATES, ...cached.rates };
+  }
+}
+
+function formatConvertedNumber(num, maxDecimals = 4) {
+  if (!Number.isFinite(num)) return '';
+  if (Math.abs(num) >= 1000) {
+    return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+  return String(parseFloat(num.toFixed(maxDecimals)));
+}
+
+function getTimezoneOffsetMinutes(tz, date) {
+  const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
+  const tzDate = new Date(date.toLocaleString('en-US', { timeZone: tz }));
+  return (tzDate - utcDate) / 60000;
+}
+
+function evaluateInlineConversion(rawValue) {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+
+  // 1. Live time lookup: "time tokyo" or "time in est"
+  const timeLookup = trimmed.match(/^time\s+(?:in\s+)?([a-zA-Z\s]+)$/i);
+  if (timeLookup) {
+    const zone = resolveTimezoneQuery(timeLookup[1]);
+    if (zone) {
+      const now = new Date();
+      const timeStr = formatTimeForZone(now, zone.tz, settings.use24hClock);
+      const dayLabel = getRelativeDayLabel(now, zone.tz);
+      return {
+        display: `${zone.label}: ${timeStr} (${dayLabel})`,
+        copyValue: timeStr,
+      };
+    }
+  }
+
+  // 2. Timezone conversion: "3pm est to ist", "14:30 utc in tokyo"
+  const tzConvert = trimmed.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+([a-zA-Z\s]+?)\s+(?:to|in)\s+([a-zA-Z\s]+)$/i);
+  if (tzConvert) {
+    const fromZone = resolveTimezoneQuery(tzConvert[4]);
+    const toZone = resolveTimezoneQuery(tzConvert[5]);
+    if (fromZone && toZone) {
+      let hour = parseInt(tzConvert[1], 10);
+      const minute = tzConvert[2] ? parseInt(tzConvert[2], 10) : 0;
+      const meridiem = tzConvert[3]?.toLowerCase();
+      if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+        if (meridiem === 'pm' && hour < 12) hour += 12;
+        if (meridiem === 'am' && hour === 12) hour = 0;
+        const now = new Date();
+        const ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hour, minute, 0));
+        const fromOffset = getTimezoneOffsetMinutes(fromZone.tz, ref);
+        const utcInstant = new Date(ref.getTime() - fromOffset * 60000);
+        const converted = formatTimeForZone(utcInstant, toZone.tz, settings.use24hClock);
+        return {
+          display: `${converted} (${toZone.label})`,
+          copyValue: converted,
+        };
+      }
+    }
+  }
+
+  // 3. Units & Currency: "100 usd to inr", "5 km to mi", "72 f to c"
+  const match = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°²]+)\s+(?:to|in|=)\s+([a-zA-Z°²]+)$/i);
+  if (!match) return null;
+
+  const amount = parseFloat(match[1]);
+  const fromRaw = match[2].toLowerCase();
+  const toRaw = match[3].toLowerCase();
+
+  // Temperature
+  const tempFrom = TEMP_ALIASES[fromRaw];
+  const tempTo = TEMP_ALIASES[toRaw];
+  if (tempFrom && tempTo) {
+    let celsius = amount;
+    if (tempFrom === 'f') celsius = (amount - 32) * (5 / 9);
+    else if (tempFrom === 'k') celsius = amount - 273.15;
+
+    let out = celsius;
+    if (tempTo === 'f') out = celsius * 1.8 + 32;
+    else if (tempTo === 'k') out = celsius + 273.15;
+
+    const valStr = formatConvertedNumber(out, 2);
+    const label = `${valStr}°${tempTo.toUpperCase()}`;
+    return { display: label, copyValue: label };
+  }
+
+  // Currency (check when both match currencies so "pounds to kg" stays weight)
+  const currFrom = CURRENCY_ALIASES[fromRaw];
+  const currTo = CURRENCY_ALIASES[toRaw];
+  if (currFrom && currTo && liveCurrencyRates[currFrom] && liveCurrencyRates[currTo]) {
+    const usdVal = amount / liveCurrencyRates[currFrom];
+    const converted = usdVal * liveCurrencyRates[currTo];
+    const valStr = converted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const label = `${valStr} ${currTo}`;
+    return { display: label, copyValue: valStr.replace(/,/g, '') };
+  }
+
+  // Linear unit groups
+  for (const units of Object.values(UNIT_GROUPS)) {
+    if (units[fromRaw] !== undefined && units[toRaw] !== undefined) {
+      const converted = (amount * units[fromRaw]) / units[toRaw];
+      const valStr = formatConvertedNumber(converted, 4);
+      const label = `${valStr} ${match[3]}`;
+      return { display: label, copyValue: valStr.replace(/,/g, '') };
+    }
+  }
+
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  HABIT / STREAK TRACKER WIDGET
+// ══════════════════════════════════════════════════════════════════════
+function getLocalDateKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function calculateHabitStreak(dates) {
+  const set = new Set(dates || []);
+  let streak = 0;
+  let offset = set.has(getLocalDateKey(0)) ? 0 : -1;
+  while (set.has(getLocalDateKey(offset))) {
+    streak++;
+    offset--;
+  }
+  return streak;
+}
+
+function toggleHabitWidget() {
+  if (!dom.habitPanel) return;
+  const isVisible = !dom.habitPanel.classList.contains('visible');
+  closeWidgetPanels(isVisible ? 'habit' : '');
+  dom.habitPanel.classList.toggle('visible', isVisible);
+  dom.habitToggle.classList.toggle('active', isVisible);
+  if (isVisible) {
+    renderHabits();
+    dom.habitInput?.focus();
+  }
+}
+
+function addHabit() {
+  if (!dom.habitInput) return;
+  const name = dom.habitInput.value.trim();
+  if (!name) return;
+  habits.push({ id: Date.now().toString(36), name, dates: [] });
+  saveHabits();
+  dom.habitInput.value = '';
+  renderHabits();
+}
+
+function toggleHabitToday(index) {
+  const habit = habits[index];
+  if (!habit) return;
+  const today = getLocalDateKey(0);
+  const dates = new Set(habit.dates || []);
+  if (dates.has(today)) dates.delete(today);
+  else dates.add(today);
+  habit.dates = Array.from(dates).sort();
+  saveHabits();
+  renderHabits();
+}
+
+function removeHabit(index) {
+  habits.splice(index, 1);
+  saveHabits();
+  renderHabits();
+}
+
+function renderHabits() {
+  if (!dom.habitList) return;
+  const today = getLocalDateKey(0);
+  const doneCount = habits.filter(h => (h.dates || []).includes(today)).length;
+  if (dom.habitProgress) {
+    dom.habitProgress.textContent = `${doneCount}/${habits.length} today`;
+  }
+
+  dom.habitList.innerHTML = '';
+  if (dom.habitEmpty) {
+    dom.habitEmpty.style.display = habits.length === 0 ? 'block' : 'none';
+  }
+  if (habits.length === 0) return;
+
+  const frag = document.createDocumentFragment();
+  const last7Keys = Array.from({ length: 7 }, (_, i) => getLocalDateKey(i - 6));
+
+  habits.forEach((habit, index) => {
+    const dateSet = new Set(habit.dates || []);
+    const doneToday = dateSet.has(today);
+    const streak = calculateHabitStreak(habit.dates);
+
+    const item = el('div', `habit-item ${doneToday ? 'done-today' : ''}`);
+    const top = el('div', 'habit-item-top');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = doneToday;
+    cb.setAttribute('aria-label', `Mark ${habit.name} complete for today`);
+    cb.addEventListener('change', () => toggleHabitToday(index));
+
+    const nameEl = el('span', 'habit-name', habit.name);
+    const streakEl = el('span', 'habit-streak', `🔥 ${streak}d`);
+    const removeBtn = el('button', 'habit-remove', '×');
+    removeBtn.type = 'button';
+    removeBtn.title = 'Delete habit';
+    removeBtn.addEventListener('click', () => removeHabit(index));
+
+    top.append(cb, nameEl, streakEl, removeBtn);
+
+    const dots = el('div', 'habit-dots');
+    last7Keys.forEach(key => {
+      const dot = el('span', `habit-dot ${dateSet.has(key) ? 'filled' : ''}`);
+      dot.title = key;
+      dots.appendChild(dot);
+    });
+
+    item.append(top, dots);
+    frag.appendChild(item);
+  });
+
+  dom.habitList.appendChild(frag);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  QUICK SNIPPETS & CLIPBOARD VAULT
+// ══════════════════════════════════════════════════════════════════════
+function toggleSnippetsWidget() {
+  if (!dom.snippetsPanel) return;
+  const isVisible = !dom.snippetsPanel.classList.contains('visible');
+  closeWidgetPanels(isVisible ? 'snippets' : '');
+  dom.snippetsPanel.classList.toggle('visible', isVisible);
+  dom.snippetsToggle.classList.toggle('active', isVisible);
+  if (isVisible) {
+    renderSnippets();
+    dom.snippetLabelInput?.focus();
+  }
+}
+
+function addSnippet() {
+  const label = dom.snippetLabelInput?.value.trim();
+  const value = dom.snippetValueInput?.value.trim();
+  if (!value) return;
+  snippets.unshift({
+    id: Date.now().toString(36),
+    label: label || value.slice(0, 24),
+    value,
+  });
+  saveSnippets();
+  if (dom.snippetLabelInput) dom.snippetLabelInput.value = '';
+  if (dom.snippetValueInput) dom.snippetValueInput.value = '';
+  renderSnippets();
+}
+
+function copySnippet(snippet) {
+  copyTextToClipboard(snippet.value, `Copied "${snippet.label}"`);
+}
+
+function removeSnippet(index) {
+  snippets.splice(index, 1);
+  saveSnippets();
+  renderSnippets();
+}
+
+function renderSnippets() {
+  if (!dom.snippetsList) return;
+  const filter = dom.snippetsSearch?.value.trim().toLowerCase() || '';
+  dom.snippetsList.innerHTML = '';
+
+  const filtered = snippets
+    .map((s, idx) => ({ ...s, _idx: idx }))
+    .filter(s => !filter || `${s.label} ${s.value}`.toLowerCase().includes(filter));
+
+  if (dom.snippetsEmpty) {
+    dom.snippetsEmpty.style.display = filtered.length === 0 ? 'block' : 'none';
+    dom.snippetsEmpty.textContent = snippets.length === 0
+      ? 'No snippets yet. Save text for 1-click copy.'
+      : 'No matching snippets.';
+  }
+
+  if (filtered.length === 0) return;
+
+  const frag = document.createDocumentFragment();
+  filtered.forEach(snippet => {
+    const row = el('div', 'snippet-item');
+    row.title = `Click to copy: ${snippet.value}`;
+    row.addEventListener('click', () => copySnippet(snippet));
+
+    const info = el('div', 'snippet-info');
+    info.append(
+      el('span', 'snippet-label', snippet.label),
+      el('span', 'snippet-preview', snippet.value)
+    );
+
+    const badge = el('span', 'snippet-copy-badge', 'Copy');
+    const del = el('button', 'snippet-remove', '×');
+    del.type = 'button';
+    del.title = 'Delete snippet';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeSnippet(snippet._idx);
+    });
+
+    row.append(info, badge, del);
+    frag.appendChild(row);
+  });
+
+  dom.snippetsList.appendChild(frag);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  AMBIENT SOUND MIXER (WEB AUDIO API)
+// ══════════════════════════════════════════════════════════════════════
+function saveAmbientState() {
+  safeSetJSON(STORAGE_KEYS.ambient, ambientState);
+}
+
+function initAmbientMixer() {
+  const saved = safeGetObject(STORAGE_KEYS.ambient, null);
+  if (saved) {
+    ambientState = {
+      activeTrack: saved.activeTrack || null,
+      volume: Number.isFinite(Number(saved.volume)) ? Number(saved.volume) : 40,
+      autoPlay: Boolean(saved.autoPlay),
+    };
+  }
+  if (dom.ambientVolume) dom.ambientVolume.value = String(ambientState.volume);
+  if (dom.ambientAutoPlay) dom.ambientAutoPlay.checked = ambientState.autoPlay;
+  syncAmbientButtonsUI();
+}
+
+function syncAmbientButtonsUI() {
+  if (!dom.ambientTracks) return;
+  dom.ambientTracks.querySelectorAll('.ambient-track-btn').forEach(btn => {
+    const isThisActive = ambientPlaying && ambientState.activeTrack === btn.dataset.track;
+    btn.classList.toggle('active', isThisActive);
+  });
+}
+
+function ensureAmbientAudioContext() {
+  if (!ambientCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    ambientCtx = new AudioCtx();
+    ambientMasterGain = ambientCtx.createGain();
+    ambientMasterGain.connect(ambientCtx.destination);
+    applyAmbientVolume();
+  }
+  if (ambientCtx.state === 'suspended') {
+    ambientCtx.resume().catch(() => {});
+  }
+}
+
+function applyAmbientVolume() {
+  if (!ambientMasterGain || !ambientCtx) return;
+  const vol = Math.max(0, Math.min(1, (ambientState.volume || 0) / 100));
+  ambientMasterGain.gain.setTargetAtTime(vol * 0.45, ambientCtx.currentTime, 0.05);
+}
+
+function createNoiseBuffer(ctx, type) {
+  const bufferSize = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  if (type === 'brown') {
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.02 * white) / 1.02;
+      data[i] = lastOut * 3.5;
+    }
+  } else {
+    // Pink noise approximation for gentle rain
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+      b6 = white * 0.115926;
+    }
+  }
+  return buffer;
+}
+
+function stopAmbientAudio() {
+  ambientActiveNodes.forEach(node => {
+    try { if (node.stop) node.stop(); } catch {}
+    try { node.disconnect(); } catch {}
+  });
+  ambientActiveNodes = [];
+  ambientPlaying = false;
+  syncAmbientButtonsUI();
+}
+
+function startAmbientTrack(track) {
+  stopAmbientAudio();
+  try {
+    ensureAmbientAudioContext();
+    applyAmbientVolume();
+
+    if (track === 'rain' || track === 'brown') {
+      const src = ambientCtx.createBufferSource();
+      src.buffer = createNoiseBuffer(ambientCtx, track === 'brown' ? 'brown' : 'pink');
+      src.loop = true;
+
+      const filter = ambientCtx.createBiquadFilter();
+      if (track === 'brown') {
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+      } else {
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.55;
+      }
+
+      src.connect(filter);
+      filter.connect(ambientMasterGain);
+      src.start();
+      ambientActiveNodes.push(src, filter);
+    } else if (track === 'drone') {
+      const filter = ambientCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      filter.connect(ambientMasterGain);
+      ambientActiveNodes.push(filter);
+
+      // Warm Cmaj9 pad (C3, G3, D4, E4)
+      [130.81, 196.00, 293.66, 329.63].forEach((freq, idx) => {
+        const osc = ambientCtx.createOscillator();
+        const gain = ambientCtx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.16 / (idx + 1);
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start();
+        ambientActiveNodes.push(osc, gain);
+      });
+    }
+
+    ambientState.activeTrack = track;
+    ambientPlaying = true;
+    saveAmbientState();
+    syncAmbientButtonsUI();
+  } catch (err) {
+    console.error('Ambient audio error:', err);
+    stopAmbientAudio();
+  }
+}
+
+function toggleAmbientTrack(track) {
+  if (ambientPlaying && ambientState.activeTrack === track) {
+    stopAmbientAudio();
+    ambientState.activeTrack = null;
+    saveAmbientState();
+    syncAmbientButtonsUI();
+  } else {
+    startAmbientTrack(track);
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════

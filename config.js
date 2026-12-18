@@ -12,6 +12,8 @@ const ENGINE_CATEGORIES = [
       { id: 'startpage',   label: 'Startpage',   prefix: 'sp',   url: 'https://www.startpage.com/do/search?q=' },
       { id: 'gdrive',      label: 'Drive', prefix: 'gd',   url: 'https://drive.google.com/drive/search?q=' },
       { id: 'translate',   label: 'Translate',    prefix: 'tr',   url: 'https://translate.google.com/?sl=auto&tl=en&text=' },
+      { id: 'gmail',       label: 'Gmail',        prefix: 'gm',   url: 'https://mail.google.com/mail/u/0/#search/' },
+      { id: 'gphotos',     label: 'Photos',       prefix: 'gp',   url: 'https://photos.google.com/search/' },
     ],
   },
   {
@@ -24,6 +26,8 @@ const ENGINE_CATEGORIES = [
       { id: 'grok',       label: 'Grok',        prefix: 'gr',  url: 'https://grok.x.ai/?q=' },
       { id: 'you',        label: 'You.com',     prefix: 'you', url: 'https://you.com/search?q=' },
       { id: 'googleai',   label: 'AI Mode',     prefix: 'gai', url: 'https://www.google.com/search?udm=50&q=' },
+      { id: 'deepseek',   label: 'DeepSeek',    prefix: 'ds',  url: 'https://chat.deepseek.com/' },
+      { id: 'phind',      label: 'Phind',       prefix: 'ph',  url: 'https://www.phind.com/search?q=' },
     ],
   },
   {
@@ -34,6 +38,11 @@ const ENGINE_CATEGORIES = [
       { id: 'mdn',           label: 'MDN',           prefix: 'mdn', url: 'https://developer.mozilla.org/en-US/search?q=' },
       { id: 'devdocs',       label: 'DevDocs',       prefix: 'dd',  url: 'https://devdocs.io/#q=' },
       { id: 'npm',           label: 'NPM',           prefix: 'npm', url: 'https://www.npmjs.com/search?q=' },
+      { id: 'pypi',          label: 'PyPI',          prefix: 'py',  url: 'https://pypi.org/search/?q=' },
+      { id: 'dockerhub',     label: 'Docker',        prefix: 'dk',  url: 'https://hub.docker.com/search?q=' },
+      { id: 'caniuse',       label: 'Can I Use',     prefix: 'ciu', url: 'https://caniuse.com/?search=' },
+      { id: 'crates',        label: 'Crates.io',     prefix: 'rs',  url: 'https://crates.io/search?q=' },
+      { id: 'huggingface',   label: 'HuggingFace',   prefix: 'hf',  url: 'https://huggingface.co/models?search=' },
     ],
   },
   {
@@ -44,6 +53,7 @@ const ENGINE_CATEGORIES = [
       { id: 'wolframalpha',  label: 'WolframAlpha',   prefix: 'wa',   url: 'https://www.wolframalpha.com/input?i=' },
       { id: 'pubmed',        label: 'PubMed',         prefix: 'pm',   url: 'https://pubmed.ncbi.nlm.nih.gov/?term=' },
       { id: 'quora',         label: 'Quora',          prefix: 'qr',   url: 'https://www.quora.com/search?q=' },
+      { id: 'arxiv',         label: 'arXiv',          prefix: 'ax',   url: 'https://arxiv.org/search/?searchtype=all&query=' },
     ],
   },
   {
@@ -57,6 +67,10 @@ const ENGINE_CATEGORIES = [
       { id: 'x',         label: 'X',         prefix: 'x',    url: 'https://twitter.com/search?q=' },
       { id: 'jiocinema', label: 'JioCinema', prefix: 'jio',  url: 'https://www.jiocinema.com/search/' },
       { id: 'hotstar',   label: 'Hotstar',   prefix: 'hs',   url: 'https://www.hotstar.com/in/search/phrases/' },
+      { id: 'netflix',   label: 'Netflix',   prefix: 'nf',   url: 'https://www.netflix.com/search?q=' },
+      { id: 'primevideo',label: 'Prime Video',prefix:'pv',   url: 'https://www.primevideo.com/search/ref=atv_nb_sr?phrase=' },
+      { id: 'ytmusic',   label: 'YT Music',  prefix: 'ytm',  url: 'https://music.youtube.com/search?q=' },
+      { id: 'letterboxd',label: 'Letterboxd',prefix: 'lb',   url: 'https://letterboxd.com/search/' },
     ],
   },
   {
@@ -95,8 +109,10 @@ const ENGINE_CATEGORIES = [
   {
     category: 'Jobs',
     engines: [
-      { id: 'naukri', label: 'Naukri',  prefix: 'nk',  url: 'https://www.naukri.com/jobapi/v3/search?searchType=adv&keyword=' },
-      { id: 'indeed', label: 'Indeed',  prefix: 'ind', url: 'https://www.indeed.co.in/jobs?q=' },
+      { id: 'naukri',      label: 'Naukri',      prefix: 'nk',  url: 'https://www.naukri.com/jobapi/v3/search?searchType=adv&keyword=' },
+      { id: 'indeed',      label: 'Indeed',      prefix: 'ind', url: 'https://www.indeed.co.in/jobs?q=' },
+      { id: 'wellfound',   label: 'Wellfound',   prefix: 'wf',  url: 'https://wellfound.com/jobs?q=' },
+      { id: 'internshala', label: 'Internshala', prefix: 'is',  url: 'https://internshala.com/internships/keywords-' },
     ],
   },
 ];
@@ -112,6 +128,10 @@ const STORAGE_KEYS = {
   todos: 'nexus-todos',
   weatherCache: 'nexus-weather-cache',
   workspaces: 'nexus-workspaces',
+  habits: 'nexus-habits',
+  snippets: 'nexus-snippets',
+  currencyCache: 'nexus-currency-cache',
+  ambient: 'nexus-ambient',
 };
 
 const LEGACY_ENGINE_KEY = 'nexus-tab-engine';
@@ -152,6 +172,12 @@ const DEFAULT_SETTINGS = {
   hasSeenOnboarding: false,
   focusMode: false,
   showWeather: true,
+  showWorldClock: true,
+  worldClocks: [
+    { label: 'New York', tz: 'America/New_York' },
+    { label: 'London', tz: 'Europe/London' },
+    { label: 'Tokyo', tz: 'Asia/Tokyo' },
+  ],
   weatherUnit: 'celsius',
   weatherLocation: { name: 'New York', latitude: 40.7128, longitude: -74.006 },
 };

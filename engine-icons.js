@@ -39,4 +39,36 @@ const ENGINE_SVGS = {
 
   googleai: `<img src="icons/ai-mode.png" width="20" height="20" alt="" style="border-radius:4px"/>`,
 
+  gmail: `<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M22 6v12a2 2 0 0 1-2 2h-2V9.3l-6 4.5-6-4.5V20H4a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2h.5L12 9.75 19.5 4H20a2 2 0 0 1 2 2z" opacity=".05"/><path fill="#EA4335" d="M18 20h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-.5L12 9.75 4.5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2V9.25l6 4.5 6-4.5V20z"/><path fill="#34A853" d="M18 9.25V20h2a2 2 0 0 0 2-2V6.25l-4 3z"/><path fill="#4285F4" d="M6 9.25V20H4a2 2 0 0 1-2-2V6.25l4 3z"/><path fill="#FBBC05" d="M18 4h1.5a2.5 2.5 0 0 1 2.5 2.5v-.25l-4 3V4z"/></svg>`,
+
+  gphotos: `<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#FBBC05" d="M6.5 12A5.5 5.5 0 0 1 12 6.5V12H1a5.5 5.5 0 0 1 5.5-5.5z"/><path fill="#EA4335" d="M12 6.5A5.5 5.5 0 0 1 17.5 12H12V1a5.5 5.5 0 0 1 5.5 5.5z"/><path fill="#4285F4" d="M17.5 12A5.5 5.5 0 0 1 12 17.5V12h11a5.5 5.5 0 0 1-5.5 5.5z"/><path fill="#34A853" d="M12 17.5A5.5 5.5 0 0 1 6.5 12H12v11a5.5 5.5 0 0 1-5.5-5.5z"/></svg>`,
+
+  deepseek: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="11" fill="#4D6BFE"/><path d="M17.5 13.5c-1.1 2.6-3.7 4-6.4 3.5-2.6-.5-4.4-2.8-4.1-5.5.2-2.2 2-4 4.2-4.3 1.4-.2 2.7.2 3.7 1-.6-.1-1.3 0-1.9.4-1.3.8-1.8 2.4-1.1 3.7.7 1.3 2.4 1.8 3.7 1.1.7-.4 1.4-.4 1.9.1z" fill="#fff"/></svg>`,
+
+  phind: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="6" fill="#0F172A"/><path d="M7 17V7h5.5a3.5 3.5 0 0 1 0 7H9.5v3H7zm2.5-5.2h2.8a1.3 1.3 0 0 0 0-2.6H9.5v2.6z" fill="#38BDF8"/></svg>`,
+
+  pypi: `<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#3775A9" d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8v1.9h3.9v.6H6.5S4 6 4 9.8s2.2 3.7 2.2 3.7h1.3v-1.8s-.1-2.2 2.1-2.2h3.7s2.1 0 2.1-2V4.1S15.8 2 11.9 2zm-2.1 1.2a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4z"/><path fill="#FFD43B" d="M12.1 22c4.1 0 3.8-1.8 3.8-1.8v-1.9H12v-.6h5.5s2.5.3 2.5-3.5-2.2-3.7-2.2-3.7h-1.3v1.8s.1 2.2-2.1 2.2h-3.7s-2.1 0-2.1 2v3.4S8.2 22 12.1 22zm2.1-1.2a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4z"/></svg>`,
+
+  dockerhub: `<svg viewBox="0 0 24 24" width="20" height="20" fill="#2496ED"><path d="M13.98 11.08h2.12v-2.07h-2.12v2.07zm-2.9 0h2.12v-2.07h-2.12v2.07zm-2.89 0h2.12v-2.07H8.19v2.07zm-2.89 0h2.12v-2.07H5.3v2.07zm5.78-2.89h2.12V6.12h-2.12v2.07zm-2.89 0h2.12V6.12H8.19v2.07zm5.79 0h2.12V6.12h-2.12v2.07zm-2.9-2.89h2.12V3.23h-2.12V5.3zm10.8 6.45c-.49-.33-1.61-.45-2.48-.28-.1-.76-.52-1.43-1.29-2l-.44-.29-.3.43c-.38.58-.53 1.49-.41 2.22.07.42.24.85.51 1.21-.37.2-.8.36-1.28.44-.74.13-1.45.13-2.17.13H1.08l-.07.47c-.15.99-.03 1.99.35 2.91.74 1.82 2.25 3.1 4.21 3.55.97.23 1.99.29 2.99.18 1.56-.17 3.04-.75 4.29-1.7 1.38-1.05 2.38-2.5 2.95-4.14.28.01.56.01.84-.01 1.15-.1 2.13-.62 2.75-1.48.27-.38.45-.8.53-1.25l.08-.44-.36-.25z"/></svg>`,
+
+  caniuse: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#C75000"/><text x="12" y="15.5" fill="#fff" font-family="sans-serif" font-size="9.5" font-weight="800" text-anchor="middle">CIU</text></svg>`,
+
+  crates: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#DFA53A"/><path d="M12 4.5l6.5 3.75v7.5L12 19.5l-6.5-3.75v-7.5L12 4.5zm0 2.3L7.5 9.4v5.2l4.5 2.6 4.5-2.6V9.4L12 6.8z" fill="#1E1E1E"/></svg>`,
+
+  huggingface: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10.5" fill="#FFD21E"/><circle cx="8.5" cy="10" r="1.4" fill="#1E1E1E"/><circle cx="15.5" cy="10" r="1.4" fill="#1E1E1E"/><path d="M8.5 14.2c1 1.6 2.2 2.3 3.5 2.3s2.5-.7 3.5-2.3" stroke="#1E1E1E" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>`,
+
+  arxiv: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#B31B1B"/><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+
+  netflix: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="4" fill="#141414"/><path d="M7 4h3.1l3.8 10.6V4H17v16h-3l-3.9-10.9V20H7V4z" fill="#E50914"/></svg>`,
+
+  primevideo: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#00A8E1"/><path d="M6.5 13.5c3.5 2.4 7.5 2.4 11 0" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M15.8 12.6l2.2.8-.8 2.1" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+
+  ytmusic: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="11" fill="#FF0000"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="1.5"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg>`,
+
+  letterboxd: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="6" fill="#14181C"/><circle cx="7" cy="12" r="2.7" fill="#FF8000"/><circle cx="12" cy="12" r="2.7" fill="#00E054"/><circle cx="17" cy="12" r="2.7" fill="#40BCF4"/></svg>`,
+
+  wellfound: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#111111"/><path d="M5.5 7.5l2.5 9 2.5-6 2.5 6 2.5-9" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="18.2" cy="15.5" r="1.5" fill="#EC4899"/></svg>`,
+
+  internshala: `<svg viewBox="0 0 24 24" width="20" height="20"><rect width="24" height="24" rx="5" fill="#00A5EC"/><text x="12" y="16" fill="#fff" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="middle">IS</text></svg>`,
+
 };

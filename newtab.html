@@ -28,6 +28,30 @@
     Incognito
   </div>
 
+  <!-- World Clock Widget -->
+  <div class="world-clock-widget" id="worldClockWidget" style="display: none;">
+    <div class="world-clock-summary" id="worldClockSummary" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="World clocks">
+      <svg class="world-clock-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span class="world-clock-primary" id="worldClockPrimary">--:--</span>
+    </div>
+    <div class="world-clock-details" id="worldClockDetails">
+      <div class="world-clock-list" id="worldClockList"></div>
+      <div class="world-clock-add-row">
+        <div class="nexus-select" id="worldClockDropdown">
+          <button type="button" class="nexus-select-trigger" id="worldClockSelectTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="nexus-select-label" id="worldClockSelectLabel">UTC</span>
+            <svg class="nexus-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nexus-select-menu" id="worldClockMenu" role="listbox">
+            <input type="text" class="nexus-select-search" id="worldClockSearch" placeholder="Search city..." autocomplete="off">
+            <div class="nexus-select-options" id="worldClockOptions"></div>
+          </div>
+        </div>
+        <button type="button" class="world-clock-add-btn" id="worldClockAddBtn" title="Pin city">+</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Weather Widget -->
   <div class="weather-widget" id="weatherWidget" style="display: none;">
     <div class="weather-summary" id="weatherSummary" role="button" aria-haspopup="true" aria-expanded="false" aria-label="Weather summary">
@@ -179,6 +203,7 @@
         <label class="toggle-row"><input type="checkbox" id="toggleClock" checked><span>Digital Clock</span></label>
         <label class="toggle-row"><input type="checkbox" id="toggle24hClock"><span>24-Hour Clock</span></label>
         <label class="toggle-row"><input type="checkbox" id="toggleWeather" checked><span>Weather Widget</span></label>
+        <label class="toggle-row"><input type="checkbox" id="toggleWorldClock" checked><span>World Clock</span></label>
         <label class="toggle-row"><input type="checkbox" id="toggleGreeting" checked><span>Greeting</span></label>
         <label class="toggle-row"><input type="checkbox" id="toggleQuickLinks" checked><span>Quick Links</span></label>
         <label class="toggle-row"><input type="checkbox" id="toggleRecentSearches" checked><span>Recent Searches</span></label>
@@ -314,6 +339,24 @@
           <button class="timer-btn" id="timerStartBtn">Start</button>
           <button class="timer-btn" id="timerResetBtn">Reset</button>
         </div>
+        <div class="ambient-mixer" id="ambientMixer">
+          <div class="ambient-header">
+            <span class="ambient-title">Ambient Sound</span>
+            <label class="ambient-auto-label" title="Auto-play when timer starts">
+              <input type="checkbox" id="ambientAutoPlay">
+              <span>Auto</span>
+            </label>
+          </div>
+          <div class="ambient-tracks" id="ambientTracks">
+            <button type="button" class="ambient-track-btn" data-track="rain" title="Gentle Rain">Rain</button>
+            <button type="button" class="ambient-track-btn" data-track="brown" title="Brown Noise">Brown</button>
+            <button type="button" class="ambient-track-btn" data-track="drone" title="Warm Lo-Fi Drone">Lo-Fi</button>
+          </div>
+          <div class="ambient-volume-row">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <input type="range" class="ambient-volume" id="ambientVolume" min="0" max="100" value="40" aria-label="Ambient volume">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -331,7 +374,31 @@
               <span class="todo-priority-dot"></span>
             </button>
             <input type="text" class="todo-input" id="todoInput" placeholder="Add a task..." autocomplete="off">
-            <input type="date" class="todo-date-input" id="todoDateInput" title="Set due date">
+            <div class="todo-date-wrap" id="todoDateWrap">
+              <input type="hidden" id="todoDateInput">
+              <button type="button" class="todo-date-btn" id="todoDateBtn" title="Set due date" aria-label="Set due date" aria-haspopup="dialog" aria-expanded="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </button>
+              <div class="todo-calendar-popover" id="todoCalendarPopover" role="dialog" aria-label="Choose due date">
+                <div class="cal-header">
+                  <span class="cal-month-label" id="calMonthLabel">December 2026</span>
+                  <div class="cal-nav">
+                    <button type="button" class="cal-nav-btn" id="calPrevBtn" aria-label="Previous month">‹</button>
+                    <button type="button" class="cal-nav-btn" id="calNextBtn" aria-label="Next month">›</button>
+                  </div>
+                </div>
+                <div class="cal-quick-row">
+                  <button type="button" class="cal-quick-btn" data-cal-quick="today">Today</button>
+                  <button type="button" class="cal-quick-btn" data-cal-quick="tomorrow">Tomorrow</button>
+                  <button type="button" class="cal-quick-btn" data-cal-quick="week">+7d</button>
+                  <button type="button" class="cal-quick-btn cal-quick-clear" data-cal-quick="clear">Clear</button>
+                </div>
+                <div class="cal-weekdays">
+                  <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+                </div>
+                <div class="cal-days" id="calDays"></div>
+              </div>
+            </div>
           </div>
         </form>
       </div>
@@ -355,6 +422,47 @@
           <span>No saved workspaces yet.</span>
           <span class="workspace-empty-hint">Save your open tabs as a workspace above.</span>
         </div>
+      </div>
+    </div>
+
+    <!-- Habit Tracker Widget -->
+    <div class="habit-widget">
+      <button class="habit-toggle dock-toggle" id="habitToggle" aria-label="Toggle habit tracker">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      </button>
+      <div class="habit-panel" id="habitPanel">
+        <div class="habit-header">
+          <span>Habits</span>
+          <span class="habit-progress" id="habitProgress">0/0 today</span>
+        </div>
+        <div class="habit-list" id="habitList"></div>
+        <div class="habit-empty" id="habitEmpty">No habits yet. Add a daily goal below.</div>
+        <form class="habit-form" id="habitForm">
+          <input type="text" class="habit-input" id="habitInput" placeholder="Add daily habit..." autocomplete="off">
+          <button type="submit" class="habit-add-btn" aria-label="Add habit">+</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Quick Snippets Widget -->
+    <div class="snippets-widget">
+      <button class="snippets-toggle dock-toggle" id="snippetsToggle" aria-label="Toggle quick snippets">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      <div class="snippets-panel" id="snippetsPanel">
+        <div class="snippets-header">
+          <span>Snippets</span>
+          <input type="text" class="snippets-search" id="snippetsSearch" placeholder="Filter..." autocomplete="off">
+        </div>
+        <div class="snippets-list" id="snippetsList"></div>
+        <div class="snippets-empty" id="snippetsEmpty">No snippets yet. Save text for 1-click copy.</div>
+        <form class="snippets-form" id="snippetsForm">
+          <input type="text" class="snippet-label-input" id="snippetLabelInput" placeholder="Label (e.g. Email)" autocomplete="off">
+          <div class="snippet-value-row">
+            <input type="text" class="snippet-value-input" id="snippetValueInput" placeholder="Text to copy..." autocomplete="off">
+            <button type="submit" class="snippet-add-btn" aria-label="Save snippet">+</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -416,6 +524,7 @@
         <div><kbd>gh react</kbd><span>Search with a prefix</span></div>
         <div><kbd>set gh</kbd><span>Set default engine</span></div>
         <div><kbd>More</kbd><span>Open full engine catalog</span></div>
+        <div><kbd>100 usd to inr</kbd><span>Inline unit &amp; currency converter</span></div>
       </div>
       <button class="btn-primary help-start-btn" id="helpStartBtn">Start Using Nexus</button>
     </div>

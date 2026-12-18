@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
 [![Manifest Version](https://img.shields.io/badge/Manifest-V3-blue.svg)](manifest.json)
-[![Version](https://img.shields.io/badge/Version-1.5.0-purple.svg)](manifest.json)
+[![Version](https://img.shields.io/badge/Version-1.6.0-purple.svg)](manifest.json)
 
 **Nexus Tab** is a beautiful, distraction-free dashboard that replaces your default new tab page. It helps you search faster and stay organized with built-in productivity tools like a Pomodoro timer, quick notes, and a checklist.
 
@@ -12,11 +12,15 @@
 
 ## ✨ Features
 
-- **🔍 Multi-Engine Prefix Search:** Switch between Google, GitHub, DuckDuckGo, YouTube, or your own custom engines on the fly using simple keyboard prefixes (e.g. type `gh react` to search React on GitHub).
-- **⏱️ Integrated Productivity Dock:** A sleek slide-out dock on the right of the screen containing:
-  - **Pomodoro Timer:** Stay in flow with 25-minute focus intervals and preset break timers.
-  - **Sticky Notes:** Quick text pad that auto-saves your thoughts and scratch ideas.
-  - **To-Do List:** Interactive task tracker to check off your daily goals.
+- **🔍 Multi-Engine Prefix Search & Inline Converter:** Switch between 60+ built-in engines (Google, GitHub, PyPI, Docker, Crates.io, HuggingFace, DeepSeek, arXiv, Netflix, YouTube, etc.) or custom engines via prefixes, and convert units, currencies, and timezones inline (e.g., `100 usd to inr`, `5 km to mi`, `3pm est to ist`).
+- **⏱️ Integrated Productivity Dock:** A sleek dock containing:
+  - **Pomodoro Timer + Ambient Sound Mixer:** 25-minute focus intervals, break presets, and Web Audio Rain / Brown Noise / Lo-Fi Drone tracks with auto-play.
+  - **Sticky Notes:** Quick text pad with Markdown preview that auto-saves your thoughts.
+  - **To-Do List:** Interactive task tracker with priorities and due dates.
+  - **Workspaces:** Save and restore open browser tab sessions.
+  - **Habit Tracker:** Daily check-ins with streak tracking and a 7-day heatmap.
+  - **Quick Snippets:** Save frequently used text for 1-click copy or instant `Ctrl` + `K` clipboard access.
+- **🌐 World Clock & Weather:** Top-left pinned city clocks and top-right live weather forecast.
 - **🎨 Premium Customization & Aesthetics:**
   - **Curated & Full Custom Accents:** Color coordinate your dashboard with presets (Emerald, Blue, Purple, Amber, Rose, Cyan), a full color picker, custom hex input, or auto-match your wallpaper palette.
   - **Zen Focus Mode:** Instant distraction-free mode via dedicated button, `Alt` + `F`, command palette, or settings.
@@ -89,6 +93,8 @@ Nexus Tab values your privacy. It operates entirely locally and uses minimal per
 - `topSites`: To display your most frequently visited sites in the Quick Links panel.
 - `contextMenus`: Adds browser context menu options.
 - `https://suggestqueries.google.com/*`: Fetches search suggestions securely on your behalf.
+- `https://api.open-meteo.com/*` & `https://geocoding-api.open-meteo.com/*`: Powers the local weather widget.
+- `https://open.er-api.com/*`: Refreshes live exchange rates for the inline currency converter.
 
 ---
 
